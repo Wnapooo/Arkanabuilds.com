@@ -246,7 +246,11 @@ async function zzzCatalog() {
     const probeWeapons = async (list) => {
       const have = new Set(list.map((x) => x.i));
       const max = list.reduce((m, x) => Math.max(m, parseInt(x.i, 10) || 0), 0);
-      const ids = Array.from({ length: 12 }, (_, k) => String(max + 1 + k)).filter((id) => !have.has(id));
+      // ids nuevos (siguientes al mayor) + los que ya están pero todavía sin icono, para rellenarlo cuando nanoka lo publique
+      const ids = [...new Set([
+        ...Array.from({ length: 12 }, (_, k) => String(max + 1 + k)).filter((id) => !have.has(id)),
+        ...list.filter((x) => !x.c && /^1\d{4}$/.test(x.i)).map((x) => x.i),
+      ])];
       const found = await Promise.all(ids.map(async (id) => {
         try {
           const r = await fetch('https://zzz.nanoka.cc/weapon/' + id);
@@ -257,7 +261,10 @@ async function zzzCatalog() {
           return c && n ? { i: id, n: n.slice(0, 80), c: c.slice(0, 100) } : null;
         } catch { return null; }
       }));
-      found.filter(Boolean).forEach((x) => { list.push(x); have.add(x.i); });
+      found.filter(Boolean).forEach((x) => {
+        const cur = list.find((y) => y.i === x.i);
+        if (cur) { if (!cur.c) cur.c = x.c; } else { list.push(x); have.add(x.i); }
+      });
       EXTRA.forEach((x) => { if (!have.has(x.i)) { list.push({ ...x }); have.add(x.i); } });
       return list;
     };
