@@ -256,7 +256,7 @@ async function zzzCatalog() {
       ])];
       const found = await Promise.all(ids.map(async (id) => {
         try {
-          const r = await fetch('https://zzz.nanoka.cc/weapon/' + id);
+          const r = await fetch('https://zzz.nanoka.cc/weapon/' + id, { signal: AbortSignal.timeout(4000) });
           if (!r.ok) return null;
           const t = await r.text();
           const c = (t.match(/\/assets\/zzz\/(Weapon_[\w]+)\.webp/) || [])[1];
