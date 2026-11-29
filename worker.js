@@ -237,7 +237,32 @@ async function zzzCatalog() {
       }
       return [...map.values()];
     };
-    const [cones, sets] = await Promise.all([merge('weapon'), merge('equipment')]);
+    // Armas nuevas que nanoka muestra en su web pero aún no están en su JSON: se buscan en sus páginas (id siguiente al mayor)
+    // y, por si eso falla, se añaden a mano las conocidas. Nunca quitan nada: solo suman las que falten.
+    const EXTRA = [
+      { i: '14165', n: 'Requiem Araneae', c: 'Weapon_S_1651' },
+      { i: '14166', n: 'Iridescent Starsong', c: 'Weapon_S_1661' },
+    ];
+    const probeWeapons = async (list) => {
+      const have = new Set(list.map((x) => x.i));
+      const max = list.reduce((m, x) => Math.max(m, parseInt(x.i, 10) || 0), 0);
+      const ids = Array.from({ length: 12 }, (_, k) => String(max + 1 + k)).filter((id) => !have.has(id));
+      const found = await Promise.all(ids.map(async (id) => {
+        try {
+          const r = await fetch('https://zzz.nanoka.cc/weapon/' + id);
+          if (!r.ok) return null;
+          const t = await r.text();
+          const c = (t.match(/\/assets\/zzz\/(Weapon_[\w]+)\.webp/) || [])[1];
+          const n = (t.match(/<title>\s*([^<]+?)\s*[—–-]\s*nanoka\.cc\s*<\/title>/i) || [])[1];
+          return c && n ? { i: id, n: n.slice(0, 80), c: c.slice(0, 100) } : null;
+        } catch { return null; }
+      }));
+      found.filter(Boolean).forEach((x) => { list.push(x); have.add(x.i); });
+      EXTRA.forEach((x) => { if (!have.has(x.i)) { list.push({ ...x }); have.add(x.i); } });
+      return list;
+    };
+    const [cones0, sets] = await Promise.all([merge('weapon'), merge('equipment')]);
+    const cones = await probeWeapons(cones0);
     if (!cones.length || !sets.length) return json({ error: 'catálogo vacío' }, 502);
     return new Response(JSON.stringify({ cones, sets }), {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=600' },
