@@ -1661,10 +1661,21 @@ body.sm-open .sm-backdrop { opacity: 1; pointer-events: auto; }
     const nm = x => { const v = x && (x.en || x.zh || x.name); return typeof v === 'string' ? v : (v && v.name) || ''; };
     const lst = o => Object.entries(o || {}).map(([i, x]) => ({ i: String(i), n: nm(x), c: bare(x && x.icon) })).filter(x => x.n);
     const viaApi = () => fetch('/api/zzz-catalog').then(r => r.ok ? r.json() : Promise.reject());
-    const direct = () => fetch(NK + '/manifest.json').then(r => r.json()).then(m => {
-      const v = m.zzz.live;
-      return Promise.all(['weapon', 'equipment'].map(f => fetch(NK + '/zzz/' + v + '/' + f + '.json').then(r => r.ok ? r.json() : Promise.reject())));
-    }).then(([w, e]) => ({ cones: lst(w), sets: lst(e) }));
+    const direct = () => fetch(NK + '/manifest.json').then(r => r.json()).then(async m => {
+      const z = (m && m.zzz) || {}, vers = [];
+      const add = v => { if (typeof v === 'string' && /^[\w.\-]{1,24}$/.test(v) && !vers.includes(v)) vers.push(v); };
+      add(z.live); Object.values(z).forEach(v => Array.isArray(v) ? v.forEach(add) : add(v));
+      if (!vers.length) throw 0;
+      const merge = async f => {
+        const map = new Map();
+        for (const v of vers.slice(0, 4)) {
+          let o = null; try { const r = await fetch(NK + '/zzz/' + v + '/' + f + '.json'); o = r.ok ? await r.json() : null; } catch (e) {}
+          lst(o).forEach(x => { const q = map.get(x.i); if (!q) map.set(x.i, x); else if (!q.c && x.c) q.c = x.c; });
+        }
+        return [...map.values()];
+      };
+      return { cones: await merge('weapon'), sets: await merge('equipment') };
+    });
     zzP = viaApi().catch(direct)
       .then(c => (c && c.cones && c.cones.length && c.sets && c.sets.length) ? c : Promise.reject())
       .catch(() => ({
