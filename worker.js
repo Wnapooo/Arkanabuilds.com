@@ -240,6 +240,7 @@ async function zzzCatalog() {
     // Armas nuevas que nanoka muestra en su web pero aún no están en su JSON: se buscan en sus páginas (id siguiente al mayor)
     // y, por si eso falla, se añaden a mano las conocidas. Nunca quitan nada: solo suman las que falten.
     const EXTRA = [
+      { i: '14160', n: 'Dragonfire Mirage', c: 'Weapon_S_1601' },
       { i: '14165', n: 'Requiem Araneae', c: 'Weapon_S_1651' },
       { i: '14166', n: 'Iridescent Starsong', c: 'Weapon_S_1661' },
     ];
@@ -249,6 +250,8 @@ async function zzzCatalog() {
       // ids nuevos (siguientes al mayor) + los que ya están pero todavía sin icono, para rellenarlo cuando nanoka lo publique
       const ids = [...new Set([
         ...Array.from({ length: 12 }, (_, k) => String(max + 1 + k)).filter((id) => !have.has(id)),
+        // huecos recientes (ids que faltan justo debajo del mayor, como un arma que nanoka no puso en su JSON)
+        ...Array.from({ length: 20 }, (_, k) => String(max - k)).filter((id) => !have.has(id)),
         ...list.filter((x) => !x.c && /^1\d{4}$/.test(x.i)).map((x) => x.i),
       ])];
       const found = await Promise.all(ids.map(async (id) => {
