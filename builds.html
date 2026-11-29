@@ -1674,7 +1674,9 @@ body.sm-open .sm-backdrop { opacity: 1; pointer-events: auto; }
         }
         return [...map.values()];
       };
-      return { cones: await merge('weapon'), sets: await merge('equipment') };
+      const cones = await merge('weapon');
+      [['14165', 'Requiem Araneae', 'Weapon_S_1651'], ['14166', 'Iridescent Starsong', 'Weapon_S_1661']].forEach(([i, n, c]) => { if (!cones.some(x => x.i === i)) cones.push({ i, n, c }); });
+      return { cones, sets: await merge('equipment') };
     });
     zzP = viaApi().catch(direct)
       .then(c => (c && c.cones && c.cones.length && c.sets && c.sets.length) ? c : Promise.reject())
