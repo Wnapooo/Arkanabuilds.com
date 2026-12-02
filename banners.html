@@ -502,10 +502,14 @@
         return 'ended';
       }
 
+      var HSR_SHIFT = 6 * 3600; // API = Europa. América: +6 h. Asia: -7 h (-7*3600). Europa: 0
+
       function buildHSR(data) {
         var grid = document.getElementById('hsrGrid');
         var cards = [];
-        (data.starrail || []).forEach(function (b) {
+        (data.starrail || []).forEach(function (b0) {
+          // La API trae los horarios del servidor de Europa; el de América (UTC-5) va 6 h después.
+          var b = Object.assign({}, b0, { start_time: b0.start_time + HSR_SHIFT, end_time: b0.end_time + HSR_SHIFT });
           var st = classify(b.start_time, b.end_time);
           if (st === 'ended') return;
           var isChar = (b.characters && b.characters.length > 0);
